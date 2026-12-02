@@ -3,6 +3,9 @@
     "title": "Materials",
     "others": "Other domains",
     "domains": [
+      "bulk-synthesis",
+      "film-synthesis",
+      "soft-materials",
       "materials-ml",
       "2d-tmds",
       "battery-materials",
