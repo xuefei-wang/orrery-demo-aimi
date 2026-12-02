@@ -1,0 +1,130 @@
+/* Graph side panel (views/inspector.js). One family (var(--sans)), three
+   sizes (17px title, 14px body, 12px meta), two weights (400, 600), two text
+   colours (--text, --muted) plus --accent for what is clickable. Only theme
+   tokens, so light and dark both work. Every class starts with "ins-". */
+.ins {
+  display: flex; flex-direction: column; min-height: 0; height: 100%;
+  background: var(--panel); color: var(--text);
+  font-family: var(--sans); font-size: 14px; font-weight: 400; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.ins *, .ins *::before, .ins *::after { box-sizing: border-box; }
+:where(.ins) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; }
+.ins a { color: var(--accent); text-decoration: none; }
+.ins a:hover, .ins .ins-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ins :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; }
+:where(.ins) p { margin: 0; }
+:where(.ins) :is(h2, h3, blockquote, input, summary) { font-family: var(--sans); letter-spacing: normal; }
+:where(.ins) ul { list-style: none; margin: 0; padding: 0; }
+
+/* ---------- top bar ---------- */
+.ins-grab { display: none; }
+.ins-bar {
+  position: relative; flex: none; display: flex; align-items: center; gap: 4px;
+  height: 40px; padding: 0 12px 0 6px; border-bottom: 1px solid var(--border);
+  font-size: 12px; color: var(--muted);
+}
+.ins-back { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-sm, 6px); color: var(--muted); }
+.ins-back:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.ins-back:disabled { opacity: .3; cursor: default; }
+.ins-crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.ins-crumbs button, .ins-cur { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 2px 4px; border-radius: 4px; }
+.ins-crumbs button { flex: 0 0 auto; max-width: 120px; }
+.ins-crumbs button:hover { color: var(--text); background: var(--panel-2); }
+.ins-cur { color: var(--text); flex: 0 1 auto; }
+.ins-sep { flex: none; color: var(--border); }
+.ins-hint { color: var(--muted); }
+.ins-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; overflow: hidden; }
+.ins-progress b { position: absolute; inset: 0 auto 0 0; width: 4%; background: var(--accent); transition: width .2s; }
+.ins-progress.ins-indet b { width: 30%; animation: ins-slide 1.2s ease-in-out infinite; }
+@keyframes ins-slide { from { left: -30%; } to { left: 100%; } }
+
+.ins-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
+
+/* ---------- shared ---------- */
+.ins-sec { padding: 16px 20px 0; }
+.ins-head { padding-top: 18px; }
+.ins-title { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ins-meta { font-size: 12px; color: var(--muted); }
+.ins-head .ins-meta { margin-top: 2px; }
+.ins-h { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.ins-link { color: var(--accent); }
+.ins-tag { font-size: 12px; color: var(--muted); }
+
+/* ---------- empty ---------- */
+.ins-empty { padding-top: 24px; }
+.ins-hubs { margin-top: 10px; display: grid; gap: 4px; }
+
+/* ---------- entity ---------- */
+.ins-side { padding-top: 20px; }
+.ins-rows { margin: 0 -8px; }
+.ins-row {
+  display: flex; align-items: baseline; gap: 12px; width: 100%;
+  padding: 4px 8px; border-radius: var(--radius-sm, 6px);
+}
+.ins-row:hover { background: var(--panel-2); }
+.ins-row-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ins-rel { color: var(--muted); }
+.ins-count { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ins-none { padding: 4px 0; font-size: 12px; color: var(--muted); }
+.ins-more { display: inline-block; margin-top: 4px; font-size: 12px; }
+.ins-filter {
+  display: block; width: 100%; height: 32px; margin: 4px 0 6px; padding: 0 10px;
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: var(--radius-sm, 6px);
+}
+.ins-filter:focus { outline: none; border-color: var(--accent); }
+.ins-about { padding-top: 24px; }
+.ins-about summary { cursor: pointer; font-size: 12px; color: var(--muted); width: max-content; }
+.ins-about summary:hover { color: var(--text); }
+.ins-about-b { display: grid; gap: 6px; padding-top: 8px; font-size: 12px; }
+
+/* ---------- arrow ---------- */
+.ins-end { font-weight: 600; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.ins-end:hover { color: var(--accent); text-decoration-color: currentColor; }
+.ins-verb { font-weight: 600; color: var(--muted); }
+.ins-lead { padding-top: 14px; }
+.ins-card { display: grid; gap: 8px; }
+.ins-ctext { overflow-wrap: anywhere; }
+.ins-exp, .ins-src, .ins-flag { font-size: 12px; color: var(--muted); }
+.ins-quote { margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--border); color: var(--text); overflow-wrap: anywhere; }
+.ins-pg { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ins-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
+.ins-extra { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+.ins-papers { padding-top: 24px; }
+.ins-plist { margin: 0 -8px; }
+.ins-prow {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 4px 8px;
+  white-space: nowrap; border-radius: var(--radius-sm, 6px);
+}
+.ins-prow:hover { background: var(--panel-2); }
+.ins-pa { flex: none; }
+.ins-pt { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.ins-open > .ins-prow .ins-pt { visibility: hidden; }
+.ins-plist .ins-card, .ins-plist li > .ins-meta { padding: 4px 8px 16px; }
+.ins-open > .ins-prow { font-weight: 600; }
+.ins-also { padding-top: 24px; }
+
+/* ---------- bottom sheet under 900px ---------- */
+@media (max-width: 899px) {
+  .ins {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 70vh;
+    border-top: 1px solid var(--border); border-radius: 14px 14px 0 0;
+    box-shadow: var(--shadow); transition: height .2s;
+  }
+  /* An entity leaves room for its fan above; an arrow is for reading. */
+  .ins.ins-is-entity { height: 50vh; }
+  .ins.ins-is-empty { height: 40vh; }
+  .ins.ins-min { height: 76px; }
+  .ins.ins-drag { transition: none; }
+  .ins-grab {
+    display: block; flex: none; width: 100%; height: 20px; position: relative;
+    cursor: grab; touch-action: none; border-radius: 14px 14px 0 0;
+  }
+  .ins-grab::after { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); opacity: .5; }
+  .ins-grab:hover::after { opacity: .8; }
+  .ins-grab:focus-visible { outline-offset: -2px; }
+  .ins-bar { height: 36px; }
+  .ins-sec { padding-left: 16px; padding-right: 16px; }
+  .ins-row { padding-top: 8px; padding-bottom: 8px; }
+}

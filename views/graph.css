@@ -1,0 +1,167 @@
+/* The Graph tab (graph.js, atlas.js, fan.js). Injected once by graph.js.
+   Theme tokens only (style.css); the seven quiet entity-type hues and the
+   neighbourhood tints are defined here, per theme. */
+:root {
+  --gx-type-0: #9a9ca0;
+  --gx-type-1: #4e7d86; --gx-type-2: #a07c48; --gx-type-3: #7d6c9c; --gx-type-4: #6d8a5c;
+  --gx-type-5: #a4646c; --gx-type-6: #5c6f96; --gx-type-7: #8f7a6a;
+  --gx-tint: 13%;
+  --gx-band: color-mix(in srgb, var(--accent-2) 40%, var(--border));
+}
+:root[data-theme="dark"] {
+  --gx-type-0: #6b7077;
+  --gx-type-1: #6fa6b0; --gx-type-2: #c49d64; --gx-type-3: #a596c8; --gx-type-4: #8fb27c;
+  --gx-type-5: #cc8a92; --gx-type-6: #8599c6; --gx-type-7: #b39d8b;
+  --gx-tint: 16%;
+  --gx-band: color-mix(in srgb, var(--accent-2) 45%, var(--border));
+}
+
+/* Toolbar: one slim row (wraps on a narrow screen). */
+.gx-bar { display: flex; align-items: center; gap: 6px var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-2) var(--sp-4) 6px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.gx-back[hidden] { display: none; }
+.gx-search { position: relative; flex: 0 1 280px; min-width: 180px; }
+.gx-search input { width: 100%; }
+.gx-sugg { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px;
+  list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow); max-height: 360px; overflow: auto; min-width: 280px; }
+.gx-sugg[hidden] { display: none; }
+.gx-sugg li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 6px 8px; border-radius: 4px;
+  cursor: pointer; font-size: var(--fs-sm); }
+.gx-sugg li[aria-selected="true"], .gx-sugg li[data-id]:hover { background: var(--panel-2); }
+.gx-sugg .gx-sname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gx-sugg .gx-subtag { color: var(--muted); font-size: 11px; }
+.gx-sugg .gx-stype { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.gx-sugg .gx-snone { color: var(--muted); cursor: default; }
+.gx-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); cursor: pointer; flex: none; }
+.gx-cap { flex: 1 1 100%; min-width: 0; margin: 0; color: var(--muted); font-size: var(--fs-xs);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Canvas left, panel right. */
+.gx-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr);
+  flex: 1; min-height: 0; }
+.gx-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
+.gx-canvas { position: absolute; inset: 0; overflow: hidden; }
+.gx-focused .gx-canvas { overflow-y: auto; overflow-x: hidden; }
+.gx-aside { min-width: 0; min-height: 0; overflow: auto; border-left: 1px solid var(--border); background: var(--panel); }
+/* 899px: the same breakpoint as the panel's bottom sheet (inspector.css).
+   At 900px the panel was not a sheet yet and took the whole height. */
+@media (max-width: 899px) {
+  .gx-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  /* The panel module turns its element into a bottom sheet itself. */
+  .gx-aside { border-left: 0; }
+  .gx-bar { padding: var(--sp-2) var(--sp-4); }
+  .gx-search { flex: 1 1 100%; }
+  .gx-cap { flex-basis: 100%; }
+  .gx-focused .gx-canvas { overflow-x: auto; }
+}
+
+/* Shared SVG look. */
+.gx-svg { display: block; font-family: var(--sans); user-select: none; -webkit-user-select: none; }
+.gx-atlas { cursor: grab; touch-action: none; }
+.gx-atlas.gx-drag { cursor: grabbing; }
+.gx-d1 { stroke: var(--depth-1); stroke-dasharray: 3 2.5; }
+.gx-d2 { stroke: var(--depth-2); }
+.gx-d3 { stroke: var(--depth-3); }
+.gx-hot { stroke: var(--accent-2); }
+.gx-hot3 { stroke: var(--accent); }
+.gx-link, .gx-band { fill: none; stroke-linecap: round; }
+.gx-band { stroke: var(--gx-band); opacity: 0.22; }
+.gx-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: pointer; }
+.gx-halo { stroke-linejoin: round; }
+.gx-h1 { fill: color-mix(in srgb, var(--gx-type-1) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-1) var(--gx-tint), var(--bg)); }
+.gx-h2 { fill: color-mix(in srgb, var(--gx-type-2) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-2) var(--gx-tint), var(--bg)); }
+.gx-h3 { fill: color-mix(in srgb, var(--gx-type-3) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-3) var(--gx-tint), var(--bg)); }
+.gx-h4 { fill: color-mix(in srgb, var(--gx-type-4) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-4) var(--gx-tint), var(--bg)); }
+.gx-h5 { fill: color-mix(in srgb, var(--gx-type-5) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-5) var(--gx-tint), var(--bg)); }
+.gx-h6 { fill: color-mix(in srgb, var(--gx-type-6) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-6) var(--gx-tint), var(--bg)); }
+.gx-h7 { fill: color-mix(in srgb, var(--gx-type-7) var(--gx-tint), var(--bg)); stroke: color-mix(in srgb, var(--gx-type-7) var(--gx-tint), var(--bg)); }
+.gx-node { stroke: var(--bg); stroke-width: 1.2; fill-opacity: 0.88; cursor: pointer; }
+.gx-node.gx-dim { fill-opacity: 0.15; }
+.gx-node.gx-on { stroke: var(--text); stroke-width: 1.6; fill-opacity: 1; }
+.gx-t0 { fill: var(--gx-type-0); } .gx-t1 { fill: var(--gx-type-1); } .gx-t2 { fill: var(--gx-type-2); }
+.gx-t3 { fill: var(--gx-type-3); } .gx-t4 { fill: var(--gx-type-4); } .gx-t5 { fill: var(--gx-type-5); }
+.gx-t6 { fill: var(--gx-type-6); } .gx-t7 { fill: var(--gx-type-7); }
+.gx-svg text { paint-order: stroke; stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; }
+.gx-labels { pointer-events: none; }
+.gx-lab { fill: var(--text); }
+.gx-sub, .gx-svg .gx-sub { fill: var(--muted); }
+.gx-comm { fill: color-mix(in srgb, var(--muted) 75%, var(--accent-2)); font-family: var(--serif); font-style: italic; font-size: 14px; }
+
+/* Corner controls of the canvas. */
+.gx-zoom { position: absolute; z-index: 3; top: var(--sp-3); right: var(--sp-3); display: flex; gap: 4px; }
+.gx-zoom button { height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--muted); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.gx-zoom button:hover { color: var(--accent); border-color: var(--accent); }
+.gx-legend { position: absolute; z-index: 3; left: var(--sp-3); bottom: var(--sp-3); display: flex; gap: var(--sp-3);
+  padding: 4px 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--muted); font-size: 11px; pointer-events: none; }
+.gx-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.gx-legend line { fill: none; }
+.gx-focused .gx-legend { background: var(--bg); }
+.gx-tip { position: absolute; z-index: 5; pointer-events: none; max-width: 340px; padding: 6px 9px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow); font-size: var(--fs-xs); line-height: 1.45; }
+.gx-tip[hidden] { display: none; }
+.gx-tip b { font-weight: 600; }
+.gx-none { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--sp-3); align-items: center;
+  justify-content: center; color: var(--muted); font-size: var(--fs-sm); text-align: center; padding: var(--sp-5); }
+
+/* The evidence fan. */
+.gx-fan .gx-rel { fill: color-mix(in srgb, var(--muted) 75%, var(--accent-2)); font-family: var(--serif); font-style: italic; font-size: 13.5px; }
+.gx-fan .gx-reln { fill: var(--muted); font-family: var(--sans); font-style: normal; font-size: 10.5px; }
+.gx-fan .gx-elab { fill: var(--text); }
+.gx-fan .gx-count { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.gx-fan .gx-count3 { fill: var(--depth-3); font-weight: 600; }
+.gx-fan .gx-rowbg { fill: transparent; }
+.gx-fan .gx-ent, .gx-fan .gx-arr { cursor: pointer; outline: none; }
+.gx-fan .gx-ent:hover .gx-rowbg, .gx-fan .gx-arr:hover .gx-rowbg,
+.gx-fan .gx-ent:focus-visible .gx-rowbg, .gx-fan .gx-arr:focus-visible .gx-rowbg { fill: var(--panel-2); }
+.gx-fan .gx-ent:hover .gx-elab, .gx-fan .gx-ent:focus-visible .gx-elab { fill: var(--accent-2); }
+.gx-fan .gx-arr:hover .gx-count, .gx-fan .gx-arr:focus-visible .gx-count { fill: var(--accent); }
+.gx-fan .gx-row-hot .gx-arr .gx-rowbg { fill: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+/* Fan connectors, bundled by relation (fan.js): row stub -> group spine ->
+   trunk (width = arrows of the relation) -> card; a tall fan adds a bus.
+   One colour. Pointing at a row lights its stub and its group's route. */
+.gx-fan .gx-conns path { fill: none; stroke: var(--depth-2); stroke-linecap: round; opacity: 0.55; transition: opacity 0.1s; }
+.gx-fan .gx-conns .gx-stub, .gx-fan .gx-conns .gx-spine { stroke-width: 1.2; opacity: 0.7; }
+.gx-fan .gx-conns .gx-bus { stroke-linecap: butt; opacity: 0.35; }
+.gx-fan .gx-routes path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; opacity: 0; }
+.gx-fan .gx-conns .gx-hotc { stroke: var(--accent); opacity: 1; }
+.gx-fan .gx-routes .gx-hotc { opacity: 1; }
+.gx-fan.gx-hovering .gx-conns path { opacity: 0.2; }
+.gx-fan.gx-hovering .gx-conns .on { stroke: var(--accent); opacity: 1; }
+.gx-fan.gx-hovering .gx-routes path { opacity: 0; }
+.gx-fan.gx-hovering .gx-routes .on { opacity: 1; }
+.gx-fan .gx-more, .gx-fan .gx-sidesub { fill: var(--muted); font-size: 11px; }
+.gx-fan .gx-morebtn { cursor: pointer; }
+.gx-fan .gx-morebtn .gx-more { fill: var(--accent); }
+.gx-fan .gx-morebtn:hover .gx-more, .gx-fan .gx-morebtn:focus-visible .gx-more { text-decoration: underline; }
+.gx-fan .gx-side { fill: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; }
+.gx-fan .gx-empty { fill: var(--muted); font-size: 12px; font-style: italic; }
+.gx-fan .gx-link-text { fill: var(--accent); font-size: 11px; }
+.gx-fan .gx-card rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.4; }
+.gx-fan .gx-cardname { fill: var(--text); font-family: var(--serif); font-weight: 600; }
+.gx-fan .gx-cardsub { fill: var(--muted); font-size: 11px; }
+.gx-fan .gx-cardsub2 { fill: var(--muted); font-size: 11px; opacity: 0.85; }
+
+/* The stand-in panel (only while inspector.js is missing). */
+.gx-fp { padding: var(--sp-4) var(--sp-5); font-size: var(--fs-sm); }
+.gx-fp h3 { margin: 0 0 var(--sp-2); font-family: var(--serif); font-size: var(--fs-lg); font-weight: 600; }
+.gx-fp-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+.gx-fp-hubs { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+
+/* The faint background of the atlas: the entities not on the map (atlas.js
+   draws them on this canvas, under the SVG). */
+:root { --gx-bg-dot: var(--muted); --gx-bg-alpha: 0.32; }
+:root[data-theme="dark"] { --gx-bg-dot: var(--muted); --gx-bg-alpha: 0.26; }
+.gx-bg, .gx-under { position: absolute; left: 0; top: 0; pointer-events: none; }
+.gx-atlas { position: relative; }
+/* The key of the background, bottom left of the atlas. */
+.gx-bgkey { flex-wrap: wrap; max-width: calc(100% - 2 * var(--sp-3)); }
+.gx-bgkey svg { flex: none; }
+.gx-key-dot { fill: var(--gx-bg-dot); }
+.gx-key-ring { fill: none; stroke: var(--gx-bg-dot); stroke-width: 1.2; stroke-dasharray: 1.5 2; }
+/* Keyboard focus on an atlas entity. */
+.gx-atlas .gx-node:focus { outline: none; }
+.gx-atlas .gx-node:focus-visible { stroke: var(--accent); stroke-width: 2.5; fill-opacity: 1; }

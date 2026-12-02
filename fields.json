@@ -1,0 +1,156 @@
+{
+  "featured": {
+    "title": "Materials",
+    "others": "Other domains",
+    "domains": [
+      "materials-ml",
+      "2d-tmds",
+      "battery-materials",
+      "perovskite-photovoltaics",
+      "thermoelectrics",
+      "structural-alloys",
+      "superconductivity",
+      "moire-materials",
+      "topological-matter",
+      "quantum-many-body",
+      "chemical-dynamics",
+      "surfactants",
+      "molecular-ml"
+    ]
+  },
+  "fields": [
+    {
+      "id": "life",
+      "title": "Life sciences",
+      "domains": [
+        "bio-foundation-models",
+        "cell-biophysics",
+        "cell-imaging",
+        "cell-tracking",
+        "cellular-dissipation",
+        "efferocytosis",
+        "evolution-popgen",
+        "gene-regulatory-networks",
+        "genomics-ml",
+        "immunology",
+        "macrophage-signaling",
+        "molecular-biophysics",
+        "molecular-ml",
+        "neural-circuits",
+        "neural-data",
+        "protein-ml",
+        "signaling",
+        "singlecell-spatial",
+        "systems-biology",
+        "theoretical-ecology",
+        "antibody-evolution",
+        "bacterial-communication",
+        "brain-body-interoception",
+        "stem-cell-hematopoiesis"
+      ]
+    },
+    {
+      "id": "medicine",
+      "title": "Medicine and health",
+      "domains": [
+        "alzheimers",
+        "clinical-ehr-ml",
+        "computational-pathology",
+        "epidemic-modeling",
+        "gwas-drug-targets",
+        "medical-image-reconstruction",
+        "medical-image-segmentation"
+      ]
+    },
+    {
+      "id": "physical",
+      "title": "Physical sciences",
+      "domains": [
+        "2d-tmds",
+        "battery-materials",
+        "chemical-dynamics",
+        "collective-dynamics",
+        "dark-matter-searches",
+        "fluid-turbulence",
+        "materials-ml",
+        "moire-materials",
+        "neutrino-physics",
+        "nuclear-structure",
+        "perovskite-photovoltaics",
+        "plasma-fusion",
+        "quantum-error-correction",
+        "quantum-many-body",
+        "stochastic-thermodynamics",
+        "structural-alloys",
+        "superconductivity",
+        "surfactants",
+        "thermoelectrics",
+        "topological-matter"
+      ]
+    },
+    {
+      "id": "earth-space",
+      "title": "Earth, climate and space",
+      "domains": [
+        "climate-dynamics",
+        "cosmological-inference",
+        "earth-geophysics",
+        "exoplanet-atmospheres",
+        "gravitational-waves"
+      ]
+    },
+    {
+      "id": "ml-computing",
+      "title": "Machine learning and computing",
+      "domains": [
+        "agent-alphaxiv",
+        "arxivdigestables",
+        "backdoor-poisoning",
+        "causal-discovery",
+        "code-llm",
+        "communication-networks",
+        "federated-heterogeneity",
+        "formal-verification",
+        "gaussian-splatting",
+        "llm-inference-systems",
+        "llm-post-training",
+        "llm-rl-2017-2024",
+        "llm-rl-2025",
+        "llm-rl-2026",
+        "llm-tool-agents",
+        "neural-operators",
+        "rag",
+        "robot-design",
+        "robot-manipulation-learning",
+        "video-generation"
+      ]
+    },
+    {
+      "id": "math-theory",
+      "title": "Mathematics and theory",
+      "domains": [
+        "algebraic-topology",
+        "analytic-number-theory",
+        "bayesian-computation",
+        "conformal-prediction",
+        "diffusion-theory",
+        "dispersive-pde",
+        "extremal-combinatorics",
+        "finite-element-analysis",
+        "first-order-optimization",
+        "gnn-theory",
+        "parameterized-algorithms",
+        "random-matrix-theory",
+        "scientific-computing"
+      ]
+    },
+    {
+      "id": "social",
+      "title": "Social and economic sciences",
+      "domains": [
+        "econometrics",
+        "financial-risk"
+      ]
+    }
+  ]
+}

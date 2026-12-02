@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orrery · A map of experimental evidence</title>
+    <meta name="description" content="Orrery is a map of experimental evidence. Every arrow links to the claim, the experiment and the source passage behind it." />
+    <meta name="theme-color" content="#fafaf8" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Orrery" />
+    <meta property="og:description" content="A map of experimental evidence. Every arrow links to the claim, the experiment and the source passage behind it. Pick a domain to explore." />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./domain-map.css" />
+    <script>
+      // Set the theme before the first paint, so a dark-theme visitor sees no light flash.
+      // A ?theme=dark|light in the URL wins for this visit (links, screenshots).
+      (() => {
+        const root = document.documentElement;
+        try {
+          const saved = localStorage.getItem("skb-theme");
+          if (saved === "dark" || saved === "light") root.dataset.theme = saved;
+        } catch {}
+        const t = new URLSearchParams(location.search).get("theme");
+        if (t === "dark" || t === "light") root.dataset.theme = t;
+      })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%90%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <ellipse cx="12" cy="12" rx="10.5" ry="4.5" transform="rotate(-20 12 12)" />
+            <circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none" />
+            <circle cx="21.2" cy="8.6" r="1.7" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <span class="brand-name">Orrery</span>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" title="Toggle theme">◑</button>
+    </header>
+    <main class="view">
+      <section class="hero">
+        <h1>Orrery</h1>
+        <p class="tagline">A map of experimental evidence</p>
+        <p class="lead">Every arrow links to the claim, the experiment and the source passage behind it.</p>
+        <form class="hero-search" id="hero-search" action="./all/">
+          <input type="search" id="hero-q" placeholder="Search entities and claims…" aria-label="Search all domains" />
+          <button class="btn" type="submit">Search</button>
+        </form>
+        <p class="all-link muted">or open <a href="./all/">the All-domains search</a></p>
+      </section>
+
+      <div class="totals" id="totals" aria-label="Totals over all shown domains"></div>
+
+      <section class="read-arrow">
+        <h2>How to read an arrow</h2>
+        <ol class="read-steps">
+          <li>
+            <h3>Arrow</h3>
+            <p>An arrow joins two entities. Its label tells the relation.</p>
+            <div class="read-ex">A <span class="arrow-rel">—activates→</span> B</div>
+          </li>
+          <li>
+            <h3>Claim and experiment</h3>
+            <p>Each arrow comes from a claim in a paper. The claim keeps its experiment.</p>
+            <div class="read-ex">
+              <dl>
+                <dt>System</dt><dd>the cells, organism or model</dd>
+                <dt>Perturbation</dt><dd>what the authors changed</dd>
+                <dt>Measurement</dt><dd>what the authors measured</dd>
+              </dl>
+            </div>
+          </li>
+          <li>
+            <h3>Source passage</h3>
+            <p>Each claim links to the exact words of the paper. Read them and check.</p>
+            <div class="read-ex">
+              <blockquote>“…the verbatim sentence from the paper…”<span class="pg">page number in the source</span></blockquote>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="dm" id="dm-section" hidden>
+        <h2>A map of the domains</h2>
+        <p class="muted dm-lead">Close domains share papers and entities. Circle size shows the number of papers. Point to a domain to see its nearest neighbours.</p>
+        <div class="dm-wrap" id="dm"></div>
+        <p class="dm-caption muted" id="dm-caption"></p>
+      </section>
+
+      <div class="landing-bar">
+        <h2>Domains</h2>
+        <span class="count muted" id="domain-count"></span>
+        <input type="search" id="domain-q" placeholder="Filter domains…" aria-label="Filter domains" />
+      </div>
+      <div id="domains">
+        <div class="empty">Loading domains…</div>
+      </div>
+    </main>
+    <script type="module">
+      import { loadDomains, fmt } from "./data.js";
+      import { renderDomainMap, adjacencyOrder, shortTitle } from "./domain-map.js";
+
+      // Theme toggle — inlined so the landing needs none of the dashboard engine.
+      // The script in <head> sets the first theme.
+      const rootEl = document.documentElement;
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const next = rootEl.dataset.theme === "light" ? "dark" : "light";
+        rootEl.dataset.theme = next;
+        try { localStorage.setItem("skb-theme", next); } catch {}
+      });
+
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const wrap = document.getElementById("domains");
+      // One card per domain; it opens the domain on its Graph tab. A domain with "hidden": true ([dashboard].hidden)
+      // gets no card. Cards are grouped by field (fields.json); a domain that
+      // fields.json does not name goes to "Other". fields.json may also name
+      // "featured": {"title", "domains"} (a demo site): those cards come first,
+      // and every other card goes in a block that is closed at first.
+      const stat = (n, k) => `<span><b>${fmt(n)}</b> ${k}</span>`;
+      // Every description opens with the same "Curated, quote-anchored
+      // knowledge base of the arXiv papers on"; the card shows the rest.
+      const shortDesc = (s) => {
+        const t = String(s || "").replace(/^Curated, quote-anchored knowledge base\s+(of\s+)?(the\s+)?(arXiv papers\s+)?(on\s+)?/i, "");
+        return t.charAt(0).toUpperCase() + t.slice(1);
+      };
+      let neighbours = {};
+      let titleOf = (n) => n;
+      const near = (d) => {
+        const list = (neighbours[d.name] || []).slice(0, 2).map(([b]) => esc(shortTitle(titleOf(b))));
+        return list.length ? `<div class="domain-card-near muted">Near: ${list.join(", ")}</div>` : "";
+      };
+      const card = (href, d) => `
+            <a class="card domain-card" href="${href}" title="${esc(d.description || "")}">
+              <div class="domain-card-title">${esc(d.title || d.name)}</div>
+              ${d.description ? `<div class="domain-card-desc muted">${esc(shortDesc(d.description))}</div>` : ""}
+              ${near(d)}
+              ${d.stats ? `<div class="domain-card-stats">${[stat(d.stats.papers, "papers"), stat(d.stats.claims, "claims"), stat(d.stats.edges, "arrows")].join("")}</div>` : ""}
+            </a>`;
+      // Domain similarity (tools/build_domain_map.py). Optional: without it
+      // the page has no map and the cards keep the title order.
+      const loadMap = () =>
+        fetch("./data/domain-map.json")
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+      // The hero search opens the All-domains page with the query (views/all.js reads ?q=).
+      document.getElementById("hero-search").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const q = document.getElementById("hero-q").value.trim();
+        location.href = q ? `./all/#/search?q=${encodeURIComponent(q)}` : "./all/";
+      });
+      // Field groups are optional: without fields.json every card goes to one group.
+      const loadFields = () =>
+        fetch("./fields.json")
+          .then((r) => (r.ok ? r.json() : {}))
+          .catch(() => ({}));
+      try {
+        const [domains, fieldsFile, dmap] = await Promise.all([loadDomains(), loadFields(), loadMap()]);
+        const fields = fieldsFile.fields || [];
+        const featured = fieldsFile.featured || null;
+        const featuredSet = new Set((featured && featured.domains) || []);
+        const title = (d) => String(d.title || d.name);
+        const shown = domains
+          .filter((d) => !d.hidden)
+          .sort((a, b) => title(a).localeCompare(title(b), "en", { sensitivity: "base" }));
+        neighbours = (dmap && dmap.neighbours) || {};
+        const byName = new Map(shown.map((d) => [d.name, d]));
+        titleOf = (n) => title(byName.get(n) || { name: n });
+
+        // Totals over the shown domains.
+        const sum = (k) => shown.reduce((n, d) => n + ((d.stats && d.stats[k]) || 0), 0);
+        const total = (n, k) => `<div><div class="n">${fmt(n)}</div><div class="k">${k}</div></div>`;
+        document.getElementById("totals").innerHTML =
+          total(shown.length, "domains") + total(sum("papers"), "papers") +
+          total(sum("claims"), "claims") + total(sum("edges"), "arrows (subject–relation–object)");
+
+        // Field of each domain; the groups keep the order of fields.json.
+        const fieldOf = new Map();
+        for (const f of fields) for (const n of f.domains || []) if (!fieldOf.has(n)) fieldOf.set(n, f.id);
+        const groups = [...fields.map((f) => ({ id: f.id, title: f.title })), { id: "", title: fields.length ? "Other" : "All domains" }];
+
+        let map = null;
+        if (dmap && dmap.neighbours) {
+          const sec = document.getElementById("dm-section");
+          sec.hidden = false;
+          try {
+            map = renderDomainMap(document.getElementById("dm"), {
+              domains: shown,
+              fieldOf,
+              fields,
+              neighbours,
+            });
+            document.getElementById("dm-caption").textContent =
+              `Lines join each domain to its most similar domains. ${dmap.definition ? `Similarity is the mean of two Jaccard indices: shared papers (DOI or title) and shared top entities.` : ""}`;
+          } catch (e) {
+            sec.hidden = true;
+            console.error(e);
+          }
+        }
+
+        const countEl = document.getElementById("domain-count");
+        const qEl = document.getElementById("domain-q");
+        const draw = () => {
+          const q = qEl.value.trim().toLowerCase();
+          const hits = q
+            ? shown.filter((d) => `${title(d)} ${d.name} ${d.description || ""}`.toLowerCase().includes(q))
+            : shown;
+          countEl.textContent = q ? `${hits.length} of ${shown.length}` : `${shown.length}`;
+          if (map) map.highlight(q ? new Set(hits.map((d) => d.name)) : null);
+          if (!hits.length) {
+            wrap.innerHTML = shown.length
+              ? `<div class="empty">No domain matches “${esc(qEl.value)}”.</div>`
+              : `<div class="empty">No domains built yet. Run <span class="mono">tools/build_dashboard.py --write</span>.</div>`;
+            return;
+          }
+          // Empty groups are left out. Within a group each card follows a
+          // similar domain (adjacencyOrder); without the similarity file the
+          // cards keep the title order.
+          const ordered = (ds) => (Object.keys(neighbours).length ? adjacencyOrder(ds, neighbours) : ds);
+          const section = (t, ds) => `<section class="field">
+                <h3 class="field-h">${esc(t)} <span class="field-n">${ds.length}</span></h3>
+                <div class="grid domain-cards">${ds.map((d) => card(`./${encodeURIComponent(d.name)}/#/graph`, d)).join("")}</div>
+              </section>`;
+          const byField = (ds) => groups
+            .map((g) => {
+              const inG = ordered(ds.filter((d) => (fieldOf.get(d.name) || "") === g.id));
+              return inG.length ? section(g.title, inG) : "";
+            })
+            .join("");
+          if (!featuredSet.size) {
+            wrap.innerHTML = byField(hits);
+            return;
+          }
+          // The block of other domains stays as the reader left it; a filter
+          // that finds one of them opens it.
+          const wasOpen = !!wrap.querySelector("details.more-domains")?.open;
+          const top = hits.filter((d) => featuredSet.has(d.name));
+          const rest = hits.filter((d) => !featuredSet.has(d.name));
+          const open = wasOpen || (!!q && rest.length > 0);
+          wrap.innerHTML =
+            (top.length ? section(featured.title || "Featured", ordered(top)) : "") +
+            (rest.length
+              ? `<details class="more-domains"${open ? " open" : ""}>
+                  <summary>${esc(featured.others || "Other domains")} <span class="field-n">${rest.length}</span></summary>
+                  ${byField(rest)}
+                </details>`
+              : "");
+        };
+        qEl.addEventListener("input", draw);
+        draw();
+      } catch (e) {
+        wrap.innerHTML = `<div class="empty">Failed to load domains.</div>`;
+        console.error(e);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+/* The landing page's domain map (domain-map.js). Tokens from style.css. */
+.dm { margin: var(--sp-6) 0 var(--sp-5); }
+.dm h2 { margin-bottom: var(--sp-1); }
+.dm-lead { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); max-width: 72ch; }
+.dm-wrap { position: relative; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.dm-svg { display: block; height: auto; }
+.dm-caption { font-size: var(--fs-xs); margin: var(--sp-2) 0 0; }
+
+.dm-blob { opacity: 0.08; }
+:root[data-theme="dark"] .dm-blob { opacity: 0.12; }
+/* The field name sits outside its region, on the side away from the centre. */
+.dm-field-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.dm-tip[hidden] { display: none; }
+
+.dm-link { stroke: var(--depth-1); stroke-opacity: 0.9; transition: stroke-opacity 0.12s; }
+.dm-node circle { fill: var(--tint); fill-opacity: 0.85; stroke: var(--bg); stroke-width: 1.5;
+  transition: fill-opacity 0.12s, opacity 0.12s; }
+.dm-label { font-size: 11px; fill: var(--text); pointer-events: none;
+  paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.dm-node { cursor: pointer; }
+/* The map is for the mouse: its links are out of the tab order (domain-map.js),
+   because the cards below give the same links to the keyboard. */
+.dm-node:focus { outline: none; }
+
+/* Hover: the domain and its neighbours stay, the rest fades. */
+.dm-svg.dm-hover .dm-link { stroke-opacity: 0.15; }
+.dm-svg.dm-hover .dm-link.on { stroke: var(--accent); stroke-opacity: 1; }
+.dm-svg.dm-hover .dm-node:not(.on) { opacity: 0.25; }
+.dm-node.on circle { fill-opacity: 1; }
+/* The filter box dims the domains it leaves out. */
+.dm-node.dm-out { opacity: 0.12; }
+.dm-link.dm-out { stroke-opacity: 0.12; }
+
+.dm-tip { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 2px; max-width: 240px;
+  padding: 8px 10px; font-size: var(--fs-xs); line-height: 1.4; pointer-events: none;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.dm-tip strong { font-family: var(--serif); font-size: var(--fs-sm); font-weight: 600; }
+
+.domain-card-near { font-size: var(--fs-xs); margin-top: var(--sp-1); }
+/* Under 640px the map would scale its 11px labels down to ~5px; the cards
+   ("Near: ...") carry the same information there. */
+@media (max-width: 640px) { .dm { display: none; } }
